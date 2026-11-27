@@ -3,6 +3,9 @@ name: My APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,7 +24,10 @@ jobs:
       - name: Build APK
         run: ./gradlew assembleLawnWithQuickstepGithubDebug
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: my-apk
-          path: build/outputs/apk/**/*.apk
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find . -path '*outputs/apk*' -name '*.apk' | head -n 1)
+          cp "$APK" my-launcher.apk
+          gh release create "apk-${{ github.run_number }}" my-launcher.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "My Launcher ${{ github.run_number }}"
